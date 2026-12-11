@@ -94,6 +94,8 @@ RUN apt-get update \
 		procps \
 		htop \
 		tmux \
+		openssh-server \
+		rsync \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=java /opt/jre /opt/java
@@ -104,6 +106,7 @@ COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 COPY --from=anonymize-slide /anonymize-slide.py /tags.py /opt/anonymize-slide/
 COPY bin/ /usr/local/bin/
 COPY bashrc /etc/wsi-bashrc
+COPY sshd_config /etc/ssh/wsi_sshd_config
 
 # NO_UPDATE_CHECK stops bftools phoning home on every invocation.
 ENV JAVA_HOME=/opt/java \
@@ -117,6 +120,17 @@ RUN ln -s /opt/coverslip/bin/coverslip /usr/local/bin/coverslip \
     && echo /opt/openslide/lib > /etc/ld.so.conf.d/openslide.conf && ldconfig \
     && echo '. /etc/wsi-bashrc' >> /etc/bash.bashrc
 
+# For `wsi-sshd` (sshd as the container's main process, see bin/wsi-sshd).
+# - Debian's /etc/profile resets PATH in login shells, which ssh sessions
+#   are, so the tool directories from ENV PATH above are added back.
+# - sshd insists that /run/sshd exists, even when it is not running as root.
+# - The host keys the package generated at install time are deleted: they
+#   would be the same in every container. wsi-sshd makes its own.
+RUN echo 'PATH=/opt/java/bin:/opt/bftools:/opt/openslide/bin:$PATH' \
+        > /etc/profile.d/wsi-path.sh \
+    && mkdir -p /run/sshd \
+    && rm -f /etc/ssh/ssh_host_*
+
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # Run as posda:fakeposda (1000:2123) rather than root. The ids are fixed so
@@ -126,7 +140,7 @@ ARG POSDA_GID=2123
 RUN groupadd --gid "${POSDA_GID}" fakeposda \
     && useradd --uid "${POSDA_UID}" --gid "${POSDA_GID}" \
         --create-home --shell /bin/bash posda \
-    && install -d -o posda -g fakeposda /work
+    && install -d -o posda -g fakeposda /work /var/lib/wsi-sshd
 
 USER ${POSDA_UID}:${POSDA_GID}
 WORKDIR /work

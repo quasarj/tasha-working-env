@@ -1,0 +1,53 @@
+#!/bin/bash
+# Run sshd in the foreground as the container's main process, so the image
+# can be used as a long-lived remote shell:
+#
+#     docker run -d -p 2222:2222 \
+#         -v wsi-host-key:/var/lib/wsi-sshd \
+#         -v "$HOME/.ssh/id_ed25519.pub:/config/ssh/authorized_keys:ro" \
+#         registry.dbmi.cloud/wsi-curation-tools wsi-sshd
+#
+# WSI_SSHD_KEY_DIR (default /var/lib/wsi-sshd) holds the host key. Point it
+# at persistent storage, or clients get a "host key changed" warning every
+# time the container is recreated.
+set -euo pipefail
+
+readonly KEY_DIR=${WSI_SSHD_KEY_DIR:-/var/lib/wsi-sshd}
+readonly HOST_KEY=${KEY_DIR}/ssh_host_ed25519_key
+
+ensure_host_key() {
+    mkdir -p "${KEY_DIR}"
+    if [[ ! -f ${HOST_KEY} ]]; then
+        ssh-keygen -q -t ed25519 -N '' -C wsi-sshd -f "${HOST_KEY}"
+    fi
+    # sshd refuses a group-readable key, and volume managers (Kubernetes
+    # fsGroup) may add group permissions behind our back.
+    chmod 600 "${HOST_KEY}"
+}
+
+# Print the container's environment as arguments for sshd's SetEnv.
+#
+# sshd starts sessions with a fresh environment, so without this PATH,
+# JAVA_HOME and anything set on the container (RCLONE_CONFIG, ...) would be
+# missing over ssh while present under `docker exec`. Variables that sshd or
+# the shell must set per session are left out.
+session_environment() {
+    local name value
+    while IFS='=' read -r -d '' name value; do
+        case ${name} in
+            HOME | PWD | OLDPWD | SHLVL | _ | TERM | HOSTNAME | USER | LOGNAME) continue ;;
+        esac
+        # SetEnv takes one line; a value with a newline cannot be passed.
+        [[ ${value} == *$'\n'* ]] && continue
+        value=${value//\\/\\\\}
+        value=${value//\"/\\\"}
+        printf ' "%s=%s"' "${name}" "${value}"
+    done < <(env -0)
+}
+
+ensure_host_key
+# -e: log to stderr, which is the container log.
+exec /usr/sbin/sshd -D -e \
+    -f /etc/ssh/wsi_sshd_config \
+    -h "${HOST_KEY}" \
+    -o "SetEnv$(session_environment)"

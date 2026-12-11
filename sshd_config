@@ -1,0 +1,32 @@
+# sshd for running the image as a long-lived remote shell (see bin/wsi-sshd,
+# which starts it and supplies the host key and the session environment).
+#
+# sshd runs as the unprivileged container user, not root. That is enough
+# here: an unprivileged sshd can only log in the user it runs as, which is
+# the only user there is.
+
+# Unprivileged, so no port below 1024.
+Port 2222
+PidFile none
+
+# PAM needs root, and there are no passwords to check anyway.
+UsePAM no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+
+# Mounted into the container, not read from the home directory, so the set
+# of allowed keys is managed from outside.
+AuthorizedKeysFile /config/ssh/authorized_keys
+# The mounted key file is typically a group- or world-accessible volume
+# (Kubernetes ConfigMap mounts are), which StrictModes would reject.
+StrictModes no
+
+AllowTcpForwarding yes
+X11Forwarding no
+PrintMotd no
+# Keep idle sessions alive through NAT and load balancers.
+ClientAliveInterval 60
+ClientAliveCountMax 3
+
+Subsystem sftp internal-sftp

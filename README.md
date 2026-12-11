@@ -39,6 +39,31 @@ mounted directory must be writable by that user or group. Override with
 `--user "$(id -u):$(id -g)"` if they should be owned by you instead, or
 `--user root` if you need to install something.
 
+## Remote shell (sshd)
+
+Run `wsi-sshd` instead of the default shell to use the image as a
+long-lived host you connect to with `ssh`, `scp`, `rsync` or an editor's
+remote mode:
+
+```sh
+docker run -d -p 2222:2222 \
+    -v wsi-host-key:/var/lib/wsi-sshd \
+    -v "$HOME/.ssh/id_ed25519.pub:/config/ssh/authorized_keys:ro" \
+    registry.dbmi.cloud/wsi-curation-tools wsi-sshd
+
+ssh -p 2222 posda@localhost
+```
+
+- Log in as `posda` with a key listed in `/config/ssh/authorized_keys`;
+  passwords are disabled. sshd runs as `posda` itself, not root, so that is
+  the only account there is.
+- The host key is generated on first start in `/var/lib/wsi-sshd`
+  (`WSI_SSHD_KEY_DIR`). Keep that directory on a volume, or clients see a
+  "host key changed" warning whenever the container is recreated.
+- Sessions get the container's environment (`PATH`, `JAVA_HOME`, anything
+  passed with `-e`), the same as `docker exec` would.
+- sshd logs to the container log.
+
 ## Tools
 
 | Tool | Version | Commands |
@@ -114,4 +139,5 @@ JDK stay in throwaway build stages; the final image is about 665 MB.
 | `Dockerfile` | the image |
 | `Makefile` | `build`, `shell` and `push` targets |
 | `bashrc` | prompt, aliases and the `wsi-tools` banner |
-| `bin/` | `anonymize-slide` launcher and the OpenSlide 3.x command wrappers |
+| `bin/` | `anonymize-slide` launcher, the OpenSlide 3.x command wrappers and `wsi-sshd` |
+| `sshd_config` | sshd configuration used by `wsi-sshd` |
