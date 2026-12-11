@@ -118,5 +118,16 @@ RUN ln -s /opt/coverslip/bin/coverslip /usr/local/bin/coverslip \
     && echo '. /etc/wsi-bashrc' >> /etc/bash.bashrc
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# Run as posda:fakeposda (1000:2123) rather than root. The ids are fixed so
+# files written to shared storage get the ownership the hosts expect.
+ARG POSDA_UID=1000
+ARG POSDA_GID=2123
+RUN groupadd --gid "${POSDA_GID}" fakeposda \
+    && useradd --uid "${POSDA_UID}" --gid "${POSDA_GID}" \
+        --create-home --shell /bin/bash posda \
+    && install -d -o posda -g fakeposda /work
+
+USER ${POSDA_UID}:${POSDA_GID}
 WORKDIR /work
 CMD ["bash"]

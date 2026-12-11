@@ -29,13 +29,15 @@ To use an existing rclone configuration, mount it as well:
 ```sh
 docker run --rm -it \
     -v "$PWD:/work" \
-    -v "$HOME/.config/rclone:/root/.config/rclone" \
+    -v "$HOME/.config/rclone:/home/posda/.config/rclone" \
     registry.dbmi.cloud/wsi-curation-tools
 ```
 
-The container runs as root, which keeps bind mounts simple. It also works
-with `--user "$(id -u):$(id -g)"` if files written to the mount should be
-owned by you.
+The container runs as user `posda` (uid 1000) in group `fakeposda`
+(gid 2123), so files written to a mount are owned by `1000:2123`, and the
+mounted directory must be writable by that user or group. Override with
+`--user "$(id -u):$(id -g)"` if they should be owned by you instead, or
+`--user root` if you need to install something.
 
 ## Tools
 
@@ -81,6 +83,8 @@ and target platform are the `IMAGE`, `TAG` and `PLATFORM` make variables.
 | `COVERSLIP_REF` | `master` | coverslip branch, tag or commit |
 | `ANONYMIZE_SLIDE_REF` | `master` | anonymize-slide branch, tag or commit |
 | `PYTHON_IMAGE` | `python:3.14-slim-trixie` | base image |
+| `POSDA_UID` | `1000` | uid of the `posda` user the container runs as |
+| `POSDA_GID` | `2123` | gid of the `fakeposda` group |
 
 coverslip and anonymize-slide follow `master`, so a rebuild picks up new
 commits. Pin a commit for a reproducible image:
