@@ -88,6 +88,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libtiff-tools \
         libimage-exiftool-perl \
+		iputils-ping \
+		bind9-dnsutils \
+		vim \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=java /opt/jre /opt/java
