@@ -91,6 +91,9 @@ RUN apt-get update \
 		iputils-ping \
 		bind9-dnsutils \
 		vim \
+		procps \
+		htop \
+		tmux \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=java /opt/jre /opt/java
