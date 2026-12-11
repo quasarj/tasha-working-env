@@ -1,0 +1,3 @@
+#!/bin/sh
+# OpenSlide 3.x command name, forwarded to its OpenSlide 4 equivalent.
+exec slidetool region read "$@"

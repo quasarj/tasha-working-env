@@ -1,0 +1,4 @@
+#!/bin/sh
+# The upstream script's shebang is /usr/bin/python3, which this image does not
+# have (Python lives in /usr/local), so run it with the interpreter on PATH.
+exec python3 /opt/anonymize-slide/anonymize-slide.py "$@"

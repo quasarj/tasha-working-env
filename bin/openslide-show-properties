@@ -1,0 +1,4 @@
+#!/bin/sh
+# OpenSlide 4 folded the old per-task commands into `slidetool`; this keeps
+# the 3.x command name working for existing scripts.
+exec slidetool prop list "$@"
