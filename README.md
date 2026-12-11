@@ -17,6 +17,10 @@ Or run it directly:
 docker run --rm -it -v "$PWD:/work" registry.dbmi.cloud/wsi-curation-tools
 ```
 
+The image is built for `linux/amd64`. On an arm64 machine such as an Apple
+Silicon Mac it builds and runs under emulation, which is slower; use
+`make build PLATFORM=linux/arm64` for a native local image.
+
 The container starts an interactive bash shell in `/work`. Run `wsi-tools`
 inside it to list the available commands.
 
@@ -65,8 +69,8 @@ their own virtual environment (`/opt/coverslip`), not the system Python.
 ## Build arguments
 
 Versions are pinned in the `Dockerfile` and can be overridden with
-`--build-arg`, passed through `make` as `BUILD_ARGS`. The image name and tag
-are the `IMAGE` and `TAG` make variables.
+`--build-arg`, passed through `make` as `BUILD_ARGS`. The image name, tag
+and target platform are the `IMAGE`, `TAG` and `PLATFORM` make variables.
 
 | Argument | Default | Meaning |
 |---|---|---|
