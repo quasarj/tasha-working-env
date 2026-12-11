@@ -6,8 +6,15 @@ curation: inspecting, converting, de-identifying and transferring slides.
 ## Usage
 
 ```sh
-docker build -t wsi-curation .
-docker run --rm -it -v "$PWD:/work" wsi-curation
+make build    # builds registry.dbmi.cloud/wsi-curation-tools:latest
+make shell    # opens a shell with the current directory mounted at /work
+make push     # pushes the image to the registry
+```
+
+Or run it directly:
+
+```sh
+docker run --rm -it -v "$PWD:/work" registry.dbmi.cloud/wsi-curation-tools
 ```
 
 The container starts an interactive bash shell in `/work`. Run `wsi-tools`
@@ -19,7 +26,7 @@ To use an existing rclone configuration, mount it as well:
 docker run --rm -it \
     -v "$PWD:/work" \
     -v "$HOME/.config/rclone:/root/.config/rclone" \
-    wsi-curation
+    registry.dbmi.cloud/wsi-curation-tools
 ```
 
 The container runs as root, which keeps bind mounts simple. It also works
@@ -58,7 +65,8 @@ their own virtual environment (`/opt/coverslip`), not the system Python.
 ## Build arguments
 
 Versions are pinned in the `Dockerfile` and can be overridden with
-`--build-arg`:
+`--build-arg`, passed through `make` as `BUILD_ARGS`. The image name and tag
+are the `IMAGE` and `TAG` make variables.
 
 | Argument | Default | Meaning |
 |---|---|---|
@@ -74,7 +82,7 @@ coverslip and anonymize-slide follow `master`, so a rebuild picks up new
 commits. Pin a commit for a reproducible image:
 
 ```sh
-docker build -t wsi-curation --build-arg COVERSLIP_REF=<sha> .
+make build BUILD_ARGS="--build-arg COVERSLIP_REF=<sha>"
 ```
 
 ## Design
@@ -96,5 +104,6 @@ JDK stay in throwaway build stages; the final image is about 665 MB.
 | Path | Purpose |
 |---|---|
 | `Dockerfile` | the image |
+| `Makefile` | `build`, `shell` and `push` targets |
 | `bashrc` | prompt, aliases and the `wsi-tools` banner |
 | `bin/` | `anonymize-slide` launcher and the OpenSlide 3.x command wrappers |
